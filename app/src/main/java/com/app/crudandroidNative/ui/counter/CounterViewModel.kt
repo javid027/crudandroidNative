@@ -10,6 +10,7 @@ data class CounterUiState(
     val count: Int = 0,
     val step: Int = 1,
     val totalAdjustments: Int = 0,
+    val peakCount: Int = 0,
     val errorMessage: String? = null
 )
 
@@ -20,9 +21,11 @@ class CounterViewModel : ViewModel() {
 
     fun onIncrement() {
         _uiState.update { state ->
+            val nextCount = state.count + state.step
             state.copy(
-                count = state.count + state.step,
+                count = nextCount,
                 totalAdjustments = state.totalAdjustments + 1,
+                peakCount = maxOf(state.peakCount, nextCount),
                 errorMessage = null
             )
         }
@@ -38,7 +41,7 @@ class CounterViewModel : ViewModel() {
                 )
             } else {
                 state.copy(
-                    errorMessage = "Count cannot go below zero (current: ${state.count}, step: ${state.step})."
+                    errorMessage = "Cannot go below zero (current: ${state.count}, step: ${state.step})."
                 )
             }
         }

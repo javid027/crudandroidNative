@@ -1,32 +1,45 @@
 package com.app.crudandroidNative.ui
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.DeleteSweep
 import androidx.compose.material.icons.outlined.LightMode
-import androidx.compose.material3.Badge
-import androidx.compose.material3.BadgedBox
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
@@ -34,18 +47,22 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -64,10 +81,11 @@ import com.app.crudandroidNative.ui.profile.ProfileViewModel
 import com.app.crudandroidNative.ui.profile.ThemePreference
 import com.app.crudandroidNative.ui.tasks.TasksScreen
 import com.app.crudandroidNative.ui.tasks.TasksViewModel
+import com.app.crudandroidNative.ui.theme.AppTheme
 import com.app.crudandroidNative.ui.theme.CrudandroidNativeTheme
+import com.app.crudandroidNative.ui.theme.PriorityHighColor
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MainAppScreen() {
     val context = LocalContext.current
@@ -114,100 +132,71 @@ fun MainAppScreen() {
     CrudandroidNativeTheme(darkTheme = useDarkTheme) {
         Scaffold(
             modifier = Modifier.fillMaxSize(),
+            containerColor = MaterialTheme.colorScheme.background,
             snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
             topBar = {
-                TopAppBar(
-                    title = {
-                        Column {
-                            Text(
-                                text = currentScreen.title,
-                                style = MaterialTheme.typography.titleLarge,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            if (currentScreen == Screen.Tasks && tasksState.totalCount > 0) {
-                                Text(
-                                    text = "${tasksState.activeCount} pending • ${tasksState.completedCount} done",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                AppPremiumTopBar(
+                    screen = currentScreen,
+                    activeCount = tasksState.activeCount,
+                    completedCount = tasksState.completedCount,
+                    useDarkTheme = useDarkTheme,
+                    onClearCompleted = {
+                        val cleared = tasksViewModel.clearCompletedTasks()
+                        if (cleared.isNotEmpty()) {
+                            coroutineScope.launch {
+                                snackbarHostState.currentSnackbarData?.dismiss()
+                                val result = snackbarHostState.showSnackbar(
+                                    message = "Cleared ${cleared.size} completed task(s)",
+                                    actionLabel = "Undo",
+                                    duration = SnackbarDuration.Short
                                 )
+                                if (result == SnackbarResult.ActionPerformed) {
+                                    tasksViewModel.restoreTasks(cleared)
+                                }
                             }
                         }
                     },
-                    actions = {
-                        if (currentScreen == Screen.Tasks && tasksState.completedCount > 0) {
-                            IconButton(
-                                onClick = {
-                                    val cleared = tasksViewModel.clearCompletedTasks()
-                                    if (cleared.isNotEmpty()) {
-                                        coroutineScope.launch {
-                                            snackbarHostState.currentSnackbarData?.dismiss()
-                                            val result = snackbarHostState.showSnackbar(
-                                                message = "Cleared ${cleared.size} completed task(s)",
-                                                actionLabel = "Undo",
-                                                duration = SnackbarDuration.Short
-                                            )
-                                            if (result == SnackbarResult.ActionPerformed) {
-                                                tasksViewModel.restoreTasks(cleared)
-                                            }
-                                        }
-                                    }
-                                }
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.DeleteSweep,
-                                    contentDescription = "Clear completed tasks"
-                                )
-                            }
-                        }
-
-                        IconButton(
-                            onClick = {
-                                val nextTheme = if (useDarkTheme) {
-                                    ThemePreference.LIGHT
-                                } else {
-                                    ThemePreference.DARK
-                                }
-                                profileViewModel.onThemePreferenceChange(nextTheme)
-                            }
-                        ) {
-                            Icon(
-                                imageVector = if (useDarkTheme) {
-                                    Icons.Outlined.LightMode
-                                } else {
-                                    Icons.Outlined.DarkMode
-                                },
-                                contentDescription = if (useDarkTheme) {
-                                    "Switch to light theme"
-                                } else {
-                                    "Switch to dark theme"
-                                }
-                            )
-                        }
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.surface,
-                        titleContentColor = MaterialTheme.colorScheme.onSurface
-                    )
+                    onToggleTheme = {
+                        val next = if (useDarkTheme) ThemePreference.LIGHT else ThemePreference.DARK
+                        profileViewModel.onThemePreferenceChange(next)
+                    }
                 )
             },
             floatingActionButton = {
                 AnimatedVisibility(
                     visible = currentScreen == Screen.Tasks,
-                    enter = scaleIn(tween(180)) + fadeIn(tween(180)),
+                    enter = scaleIn(spring(dampingRatio = 0.7f)) + fadeIn(tween(180)),
                     exit = scaleOut(tween(150)) + fadeOut(tween(150))
                 ) {
-                    ExtendedFloatingActionButton(
+                    FloatingActionButton(
                         onClick = { tasksViewModel.openCreateEditor() },
-                        icon = { Icon(Icons.Default.Add, contentDescription = null) },
-                        text = { Text("New Task") },
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary
-                    )
+                        shape = RoundedCornerShape(18.dp),
+                        containerColor = Color.Transparent,
+                        elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 8.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .background(AppTheme.extended.heroBrush, RoundedCornerShape(18.dp))
+                                .padding(horizontal = 20.dp, vertical = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Add,
+                                contentDescription = null,
+                                tint = Color.White
+                            )
+                            Text(
+                                text = "New Task",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = Color.White
+                            )
+                        }
+                    }
                 }
             },
             bottomBar = {
-                AppBottomNavigationBar(
+                AppFloatingBottomBar(
                     currentRoute = currentRoute,
                     activeTaskCount = tasksState.activeCount,
                     onNavigate = { destination ->
@@ -220,7 +209,7 @@ fun MainAppScreen() {
                 navController = navController,
                 startDestination = Screen.Home.route,
                 modifier = Modifier.padding(innerPadding),
-                enterTransition = { fadeIn(animationSpec = tween(200)) },
+                enterTransition = { fadeIn(animationSpec = tween(220)) },
                 exitTransition = { fadeOut(animationSpec = tween(160)) }
             ) {
                 composable(Screen.Home.route) {
@@ -276,6 +265,8 @@ fun MainAppScreen() {
                 composable(Screen.Profile.route) {
                     ProfileScreen(
                         state = profileState,
+                        completedTasks = tasksState.completedCount,
+                        totalTasks = tasksState.totalCount,
                         onNameChange = profileViewModel::onNameChange,
                         onRoleChange = profileViewModel::onRoleChange,
                         onThemePreferenceChange = profileViewModel::onThemePreferenceChange,
@@ -283,7 +274,7 @@ fun MainAppScreen() {
                             if (profileViewModel.onSaveProfile()) {
                                 coroutineScope.launch {
                                     snackbarHostState.currentSnackbarData?.dismiss()
-                                    snackbarHostState.showSnackbar("Profile saved")
+                                    snackbarHostState.showSnackbar("Profile updated")
                                 }
                             }
                         }
@@ -295,75 +286,234 @@ fun MainAppScreen() {
 }
 
 @Composable
-private fun AppBottomNavigationBar(
+private fun AppPremiumTopBar(
+    screen: Screen,
+    activeCount: Int,
+    completedCount: Int,
+    useDarkTheme: Boolean,
+    onClearCompleted: () -> Unit,
+    onToggleTheme: () -> Unit
+) {
+    val eyebrowText = if (screen == Screen.Tasks) {
+        "$activeCount ACTIVE • $completedCount COMPLETED"
+    } else {
+        screen.eyebrow
+    }
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .statusBarsPadding()
+            .padding(horizontal = 20.dp, vertical = 14.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = eyebrowText,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.primary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = screen.title,
+                style = MaterialTheme.typography.headlineMedium,
+                color = MaterialTheme.colorScheme.onBackground,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            AnimatedVisibility(visible = screen == Screen.Tasks && completedCount > 0) {
+                TopBarActionChip(
+                    icon = Icons.Outlined.DeleteSweep,
+                    contentDescription = "Clear completed tasks",
+                    onClick = onClearCompleted
+                )
+            }
+
+            TopBarActionChip(
+                icon = if (useDarkTheme) Icons.Outlined.LightMode else Icons.Outlined.DarkMode,
+                contentDescription = if (useDarkTheme) "Switch to light mode" else "Switch to dark mode",
+                onClick = onToggleTheme
+            )
+        }
+    }
+}
+
+@Composable
+private fun TopBarActionChip(
+    icon: ImageVector,
+    contentDescription: String,
+    onClick: () -> Unit
+) {
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.size(42.dp),
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, AppTheme.extended.cardBorder),
+        shadowElevation = 2.dp
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = icon,
+                contentDescription = contentDescription,
+                tint = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.size(20.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun AppFloatingBottomBar(
     currentRoute: String?,
     activeTaskCount: Int,
     onNavigate: (Screen) -> Unit
 ) {
-    Surface(
-        shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        tonalElevation = 3.dp,
-        shadowElevation = 8.dp
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        contentAlignment = Alignment.Center
     ) {
-        Column {
-            HorizontalDivider(
-                thickness = 0.5.dp,
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-            )
-            NavigationBar(
-                containerColor = Color.Transparent,
-                tonalElevation = 0.dp
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(30.dp),
+            color = AppTheme.extended.dockContainer,
+            border = BorderStroke(1.dp, AppTheme.extended.dockBorder),
+            shadowElevation = 14.dp
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Screen.bottomNavItems.forEach { screen ->
                     val selected = currentRoute == screen.route
-                    NavigationBarItem(
+                    val itemWeight by animateFloatAsState(
+                        targetValue = if (selected) 1.5f else 0.85f,
+                        animationSpec = spring(
+                            dampingRatio = 0.78f,
+                            stiffness = Spring.StiffnessMediumLow
+                        ),
+                        label = "dock_item_weight"
+                    )
+                    FloatingDockItem(
+                        screen = screen,
                         selected = selected,
-                        onClick = {
-                            if (!selected) onNavigate(screen)
-                        },
-                        icon = {
-                            BadgedBox(
-                                badge = {
-                                    if (screen == Screen.Tasks && activeTaskCount > 0) {
-                                        Badge(
-                                            containerColor = MaterialTheme.colorScheme.error,
-                                            contentColor = MaterialTheme.colorScheme.onError
-                                        ) {
-                                            Text(
-                                                text = if (activeTaskCount > 99) "99+"
-                                                else activeTaskCount.toString()
-                                            )
-                                        }
-                                    }
-                                }
-                            ) {
-                                Icon(
-                                    imageVector = if (selected) {
-                                        screen.selectedIcon
-                                    } else {
-                                        screen.unselectedIcon
-                                    },
-                                    contentDescription = screen.navLabel
-                                )
-                            }
-                        },
-                        label = {
-                            Text(
-                                text = screen.navLabel,
-                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        },
-                        alwaysShowLabel = true,
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                            selectedTextColor = MaterialTheme.colorScheme.primary,
-                            indicatorColor = MaterialTheme.colorScheme.primaryContainer,
-                            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                            unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+                        badgeCount = if (screen == Screen.Tasks) activeTaskCount else 0,
+                        onClick = { if (!selected) onNavigate(screen) },
+                        modifier = Modifier.weight(itemWeight)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FloatingDockItem(
+    screen: Screen,
+    selected: Boolean,
+    badgeCount: Int,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val pillColor by animateColorAsState(
+        targetValue = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
+        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        label = "dock_pill_color"
+    )
+    val contentColor by animateColorAsState(
+        targetValue = if (selected) {
+            if (AppTheme.extended.isDark) Color(0xFF0B0D14) else Color.White
+        } else {
+            Color(0xFF94A3B8)
+        },
+        label = "dock_content_color"
+    )
+    val iconScale by animateFloatAsState(
+        targetValue = if (selected) 1.08f else 1f,
+        animationSpec = spring(dampingRatio = 0.6f, stiffness = Spring.StiffnessMedium),
+        label = "dock_icon_scale"
+    )
+
+    val interactionSource = remember { MutableInteractionSource() }
+
+    Box(
+        modifier = modifier
+            .height(50.dp)
+            .clip(RoundedCornerShape(24.dp))
+            .background(
+                brush = if (selected) {
+                    Brush.horizontalGradient(
+                        listOf(
+                            pillColor,
+                            pillColor.copy(alpha = 0.88f)
                         )
+                    )
+                } else {
+                    Brush.horizontalGradient(listOf(Color.Transparent, Color.Transparent))
+                }
+            )
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = onClick
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center,
+            modifier = Modifier.padding(horizontal = 8.dp)
+        ) {
+            Box(contentAlignment = Alignment.TopEnd) {
+                Icon(
+                    imageVector = if (selected) screen.selectedIcon else screen.unselectedIcon,
+                    contentDescription = screen.navLabel,
+                    tint = contentColor,
+                    modifier = Modifier
+                        .size(21.dp)
+                        .scale(iconScale)
+                )
+                if (badgeCount > 0) {
+                    Box(
+                        modifier = Modifier
+                            .offset(x = 6.dp, y = (-5).dp)
+                            .size(width = if (badgeCount > 9) 20.dp else 16.dp, height = 16.dp)
+                            .clip(CircleShape)
+                            .background(PriorityHighColor),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = if (badgeCount > 99) "99" else badgeCount.toString(),
+                            color = Color.White,
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.Bold,
+                            lineHeight = 10.sp
+                        )
+                    }
+                }
+            }
+
+            AnimatedVisibility(visible = selected) {
+                Row {
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = screen.navLabel,
+                        color = contentColor,
+                        style = MaterialTheme.typography.labelLarge,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }

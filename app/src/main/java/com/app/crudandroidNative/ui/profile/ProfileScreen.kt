@@ -1,6 +1,9 @@
 package com.app.crudandroidNative.ui.profile
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,13 +22,14 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.Badge
 import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -34,16 +38,23 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.app.crudandroidNative.ui.theme.AppTheme
 import com.app.crudandroidNative.ui.theme.CrudandroidNativeTheme
 
 @Composable
 fun ProfileScreen(
     state: ProfileUiState,
+    completedTasks: Int,
+    totalTasks: Int,
     onNameChange: (String) -> Unit,
     onRoleChange: (String) -> Unit,
     onThemePreferenceChange: (ThemePreference) -> Unit,
@@ -56,32 +67,47 @@ fun ProfileScreen(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(16.dp),
+            .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(24.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.primaryContainer
-            )
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(28.dp))
+                .background(AppTheme.extended.heroBrush)
         ) {
+            Canvas(modifier = Modifier.matchParentSize()) {
+                drawCircle(
+                    color = Color.White.copy(alpha = 0.08f),
+                    radius = size.height * 0.62f,
+                    center = Offset(size.width * 0.9f, size.height * 0.2f)
+                )
+            }
+
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(20.dp),
+                    .padding(22.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Surface(
-                    modifier = Modifier.size(64.dp),
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.primary
+                Box(
+                    modifier = Modifier
+                        .size(72.dp)
+                        .clip(CircleShape)
+                        .background(Color.White.copy(alpha = 0.2f)),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
+                    Box(
+                        modifier = Modifier
+                            .size(62.dp)
+                            .clip(CircleShape)
+                            .background(Color.White),
+                        contentAlignment = Alignment.Center
+                    ) {
                         Text(
                             text = state.initials,
                             style = MaterialTheme.typography.headlineMedium,
-                            color = MaterialTheme.colorScheme.onPrimary,
+                            color = Color(0xFF1E1B4B),
                             fontWeight = FontWeight.Bold
                         )
                     }
@@ -89,28 +115,39 @@ fun ProfileScreen(
 
                 Spacer(modifier = Modifier.width(16.dp))
 
-                Column {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
                         text = state.savedName,
                         style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                        color = Color.White
                     )
-                    Spacer(modifier = Modifier.height(2.dp))
                     Text(
                         text = state.savedRole,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
+                        color = Color.White.copy(alpha = 0.8f)
                     )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = Color.White.copy(alpha = 0.15f)
+                    ) {
+                        Text(
+                            text = "$completedTasks / $totalTasks Tasks Done",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = Color.White,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                        )
+                    }
                 }
             }
         }
 
-        Card(
+        Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-            )
+            shape = RoundedCornerShape(22.dp),
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, AppTheme.extended.cardBorder),
+            shadowElevation = 2.dp
         ) {
             Column(
                 modifier = Modifier.padding(18.dp),
@@ -125,7 +162,13 @@ fun ProfileScreen(
                     value = state.nameInput,
                     onValueChange = onNameChange,
                     label = { Text("Display Name") },
-                    leadingIcon = { Icon(Icons.Outlined.Person, contentDescription = null) },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Outlined.Person,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    },
                     isError = state.nameError != null,
                     supportingText = {
                         AnimatedVisibility(visible = state.nameError != null) {
@@ -133,6 +176,7 @@ fun ProfileScreen(
                         }
                     },
                     singleLine = true,
+                    shape = RoundedCornerShape(14.dp),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -141,8 +185,15 @@ fun ProfileScreen(
                     value = state.roleInput,
                     onValueChange = onRoleChange,
                     label = { Text("Role or Bio") },
-                    leadingIcon = { Icon(Icons.Outlined.Badge, contentDescription = null) },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Outlined.Badge,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    },
                     singleLine = true,
+                    shape = RoundedCornerShape(14.dp),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(
                         onDone = {
@@ -160,50 +211,131 @@ fun ProfileScreen(
                     },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(48.dp),
-                    shape = RoundedCornerShape(14.dp)
+                        .height(50.dp),
+                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.primary
+                    )
                 ) {
-                    Icon(Icons.Default.Check, contentDescription = null)
+                    Icon(Icons.Rounded.Check, contentDescription = null)
                     Spacer(modifier = Modifier.width(8.dp))
                     Text("Save Profile")
                 }
             }
         }
 
-        Card(
+        Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-            )
+            shape = RoundedCornerShape(22.dp),
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, AppTheme.extended.cardBorder),
+            shadowElevation = 2.dp
         ) {
             Column(
                 modifier = Modifier.padding(18.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Text(
-                    text = "Appearance",
-                    style = MaterialTheme.typography.titleMedium
-                )
-                Text(
-                    text = "Choose how the app looks across all tabs.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                Column {
+                    Text(
+                        text = "Appearance",
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                    Text(
+                        text = "Select your preferred workspace theme.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    ThemePreference.entries.forEach { preference ->
-                        FilterChip(
-                            selected = state.themePreference == preference,
-                            onClick = { onThemePreferenceChange(preference) },
-                            label = { Text(preference.label) },
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
+                    ThemeOptionCard(
+                        title = "System",
+                        icon = Icons.Rounded.AutoAwesome,
+                        previewBg = MaterialTheme.colorScheme.primaryContainer,
+                        previewFg = MaterialTheme.colorScheme.primary,
+                        selected = state.themePreference == ThemePreference.SYSTEM,
+                        onClick = { onThemePreferenceChange(ThemePreference.SYSTEM) },
+                        modifier = Modifier.weight(1f)
+                    )
+                    ThemeOptionCard(
+                        title = "Light",
+                        icon = Icons.Rounded.LightMode,
+                        previewBg = Color(0xFFF5F6FA),
+                        previewFg = Color(0xFF4F46E5),
+                        selected = state.themePreference == ThemePreference.LIGHT,
+                        onClick = { onThemePreferenceChange(ThemePreference.LIGHT) },
+                        modifier = Modifier.weight(1f)
+                    )
+                    ThemeOptionCard(
+                        title = "Dark",
+                        icon = Icons.Rounded.DarkMode,
+                        previewBg = Color(0xFF0B0D14),
+                        previewFg = Color(0xFF818CF8),
+                        selected = state.themePreference == ThemePreference.DARK,
+                        onClick = { onThemePreferenceChange(ThemePreference.DARK) },
+                        modifier = Modifier.weight(1f)
+                    )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun ThemeOptionCard(
+    title: String,
+    icon: ImageVector,
+    previewBg: Color,
+    previewFg: Color,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        onClick = onClick,
+        modifier = modifier,
+        shape = RoundedCornerShape(16.dp),
+        color = if (selected) {
+            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+        } else {
+            MaterialTheme.colorScheme.surfaceVariant
+        },
+        border = BorderStroke(
+            width = if (selected) 1.8.dp else 1.dp,
+            color = if (selected) MaterialTheme.colorScheme.primary else AppTheme.extended.cardBorder
+        )
+    ) {
+        Column(
+            modifier = Modifier.padding(12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(previewBg),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = title,
+                    tint = previewFg,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+            Text(
+                text = title,
+                style = MaterialTheme.typography.labelLarge,
+                color = if (selected) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.onSurface
+                }
+            )
         }
     }
 }
@@ -214,6 +346,8 @@ private fun ProfileScreenPreview() {
     CrudandroidNativeTheme {
         ProfileScreen(
             state = ProfileUiState(),
+            completedTasks = 1,
+            totalTasks = 4,
             onNameChange = {},
             onRoleChange = {},
             onThemePreferenceChange = {},
