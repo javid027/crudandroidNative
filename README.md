@@ -4,6 +4,18 @@ A native Android application built with **Kotlin** and **Jetpack Compose (Materi
 
 ---
 
+## Screenshots
+
+| Dashboard | Task Manager | Create / Edit Task |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/01-home.png" alt="Dashboard" width="240" /> | <img src="docs/screenshots/02-tasks.png" alt="Task Manager" width="240" /> | <img src="docs/screenshots/03-create-task.png" alt="Create Task Sheet" width="240" /> |
+
+| Smart Counter | Profile & Settings | Dark Mode |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/04-counter.png" alt="Smart Counter" width="240" /> | <img src="docs/screenshots/05-profile.png" alt="Profile & Settings" width="240" /> | <img src="docs/screenshots/06-tasks-dark.png" alt="Dark Mode Tasks" width="240" /> |
+
+---
+
 ## Features
 
 - **Dashboard (`Home`)**
